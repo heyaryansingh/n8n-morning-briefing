@@ -10,35 +10,38 @@
 const fs = require('fs');
 const path = require('path');
 
-const WORKFLOW_FILE = path.join(__dirname, '..', 'morning-briefing-workflow.json');
+const WORKFLOW_DIR = path.join(__dirname, '..', 'workflows');
+
+/** Parse every workflow in workflows/ (the repo ships several, not one file). */
+function loadWorkflows() {
+  const files = fs.existsSync(WORKFLOW_DIR)
+    ? fs.readdirSync(WORKFLOW_DIR).filter(f => f.endsWith('.json'))
+    : [];
+  return files.map(f => ({ file: f, workflow: JSON.parse(fs.readFileSync(path.join(WORKFLOW_DIR, f), 'utf8')) }));
+}
 
 /**
- * Check if workflow file exists and is valid JSON
+ * Check workflow files exist and are valid JSON
  */
 function checkWorkflowFile() {
-  console.log('🔍 Checking workflow file...');
-
-  if (!fs.existsSync(WORKFLOW_FILE)) {
-    console.error('❌ Workflow file not found');
-    return false;
-  }
+  console.log('🔍 Checking workflow files...');
 
   try {
-    const content = fs.readFileSync(WORKFLOW_FILE, 'utf8');
-    const workflow = JSON.parse(content);
-
-    if (!workflow.nodes || !Array.isArray(workflow.nodes)) {
-      console.error('❌ Invalid workflow structure: missing nodes array');
+    const workflows = loadWorkflows();
+    if (workflows.length === 0) {
+      console.error('❌ No workflow files found in workflows/');
       return false;
     }
-
-    if (!workflow.connections) {
-      console.error('❌ Invalid workflow structure: missing connections');
-      return false;
+    let ok = true;
+    for (const { file, workflow } of workflows) {
+      if (!workflow.nodes || !Array.isArray(workflow.nodes) || !workflow.connections) {
+        console.error(`❌ ${file}: invalid structure (needs nodes array and connections)`);
+        ok = false;
+      } else {
+        console.log(`✅ ${file} valid (${workflow.nodes.length} nodes)`);
+      }
     }
-
-    console.log(`✅ Workflow file valid (${workflow.nodes.length} nodes)`);
-    return true;
+    return ok;
   } catch (error) {
     console.error(`❌ Workflow file parsing failed: ${error.message}`);
     return false;
@@ -125,12 +128,11 @@ function checkNodeTypes() {
   console.log('\n🔍 Checking workflow node types...');
 
   try {
-    const content = fs.readFileSync(WORKFLOW_FILE, 'utf8');
-    const workflow = JSON.parse(content);
-
     const nodeTypes = new Set();
-    for (const node of workflow.nodes) {
-      nodeTypes.add(node.type);
+    for (const { workflow } of loadWorkflows()) {
+      for (const node of workflow.nodes || []) {
+        nodeTypes.add(node.type);
+      }
     }
 
     console.log(`Found ${nodeTypes.size} unique node types:`);
