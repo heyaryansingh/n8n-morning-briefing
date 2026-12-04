@@ -121,7 +121,7 @@ for (const file of files) {
   // workflows are the one legitimate exception.
   if (workflow.nodes.length > 1) {
     const orphans = workflow.nodes
-      .filter((node) => !targets.has(node.name) && !(node.name in connections))
+      .filter((node) => !targets.has(node.name) && !Object.hasOwn(connections, node.name))
       .map((node) => node.name);
 
     if (orphans.length > 0) {
