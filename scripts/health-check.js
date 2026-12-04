@@ -54,26 +54,17 @@ function checkWorkflowFile() {
 function checkEnvVariables() {
   console.log('\n🔍 Checking environment variables...');
 
-  const required = [
-    'N8N_WEBHOOK_URL',
-    'EMAIL_ADDRESS',
-  ];
+  // Names match the $env.* vars the workflows actually read (see .env.example).
+  // The AI chain is Claude -> OpenAI -> Gemini, so any one key is enough.
+  const aiKeys = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY'];
+  const optional = ['GMAIL_ACCESS_TOKEN', 'OUTLOOK_ACCESS_TOKEN', 'SLACK_BOT_TOKEN', 'SLACK_CHANNEL'];
 
-  const optional = [
-    'OPENAI_API_KEY',
-    'WEATHER_API_KEY',
-    'NEWS_API_KEY',
-  ];
-
-  let allRequired = true;
-
-  for (const varName of required) {
-    if (!process.env[varName]) {
-      console.error(`❌ Missing required environment variable: ${varName}`);
-      allRequired = false;
-    } else {
-      console.log(`✅ ${varName} is set`);
-    }
+  const setAi = aiKeys.filter(v => process.env[v]);
+  const allRequired = setAi.length > 0;
+  if (allRequired) {
+    console.log(`✅ AI provider key set: ${setAi.join(', ')}`);
+  } else {
+    console.error(`❌ Need at least one AI provider key: ${aiKeys.join(', ')}`);
   }
 
   for (const varName of optional) {
